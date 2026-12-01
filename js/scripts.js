@@ -9,6 +9,33 @@
   // Enable JavaScript-dependent CSS features.
   document.documentElement.classList.add('js');
 
+  var root = document.documentElement;
+  var themeToggle = document.getElementById('themeToggle');
+  var systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function syncTheme() {
+    var dark = root.dataset.theme
+      ? root.dataset.theme === 'dark'
+      : systemTheme.matches;
+
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#141920' : '#F4F3EF';
+    themeToggle.firstElementChild.textContent = dark ? '\u2600' : '\u263E';
+  }
+
+  if (themeToggle) {
+    syncTheme();
+    systemTheme.addEventListener('change', syncTheme);
+    themeToggle.addEventListener('click', function () {
+      var theme = themeToggle.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+      root.dataset.theme = theme;
+      try {
+        localStorage.setItem('portfolio-theme', theme);
+      } catch {}
+      syncTheme();
+    });
+  }
+
   var reduceMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   ).matches;
@@ -86,14 +113,15 @@
 
     // Close the menu with the Escape key.
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && mobileNav.dataset.open === 'true') {
         setNav(false);
+        navToggle.focus();
       }
     });
 
     // Close the mobile menu when switching to desktop.
     window.addEventListener('resize', function () {
-      if (window.innerWidth >= 900) {
+      if (window.matchMedia('(min-width: 1080px)').matches) {
         setNav(false);
       }
     });
@@ -112,48 +140,6 @@
       });
     });
   }
-
-
-  /* ==========================================================================
-     4. SMOOTH SCROLLING
-     ========================================================================== */
-
-  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
-
-    link.addEventListener('click', function (event) {
-      var targetId = link.getAttribute('href');
-
-      if (!targetId || targetId === '#') return;
-
-      var target;
-
-      try {
-        target = document.querySelector(targetId);
-      } catch (error) {
-        return;
-      }
-
-      if (!target) return;
-
-      event.preventDefault();
-
-      // Close mobile navigation after selecting a section.
-      if (mobileNav && mobileNav.contains(link)) {
-        setNav(false);
-      }
-
-      target.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start'
-      });
-
-      // Update the URL without causing another page jump.
-      if (window.history && window.history.pushState) {
-        window.history.pushState(null, '', targetId);
-      }
-    });
-
-  });
 
 
   /* ==========================================================================
